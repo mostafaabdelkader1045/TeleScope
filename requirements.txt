@@ -1,9 +1,15 @@
 azure-storage-blob
 psycopg[binary]
 python-dotenv
-pyspark==4.0.5
 IPython
 pandas==2.2.2
 numpy==2.0.2
+<<<<<<< Updated upstream
 
 azure-identity
+=======
+google_play_scraper
+groq
+sentence-transformers
+pgvector
+>>>>>>> Stashed changes
