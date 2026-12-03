@@ -4,12 +4,8 @@ python-dotenv
 IPython
 pandas==2.2.2
 numpy==2.0.2
-<<<<<<< Updated upstream
-
 azure-identity
-=======
 google_play_scraper
 groq
 sentence-transformers
 pgvector
->>>>>>> Stashed changes
