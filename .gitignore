@@ -28,3 +28,10 @@ logs/
 .DS_Store
 Thumbs.db
 .vscode/
+
+
+# Generated ML artifacts
+*.npz
+*.joblib
+*.pkl
+*.pickle
