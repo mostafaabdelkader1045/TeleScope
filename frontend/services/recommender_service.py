@@ -1,83 +1,108 @@
-from services.db_service import get_offers_df, get_provider_profiles
+from src.ai.recommendation.recommendation_engine import (recommend_offers as run_recommendation_engine)
+from src.ai.assistant.preference_extractor import extract_preferences
 
-FACTOR_LABELS = {
-    "network": "جودة الشبكة والتغطية",
-    "price": "السعر الاقتصادي",
-    "offers": "تنوع العروض والباقات",
-    "service": "خدمة العملاء",
-    "app": "تجربة التطبيق",
+
+SERVICE_TYPE_MAPPING = {
+    "الكل": "all",
+    "فليكس / كنترول": "mobile_plans",
+    "إنترنت موبايل": "mobile_data",
+    "إنترنت منزلي DSL": "fixed_home",
 }
 
-def recommend_offers(max_budget: int, service_type: str, min_gb: int, ranks: dict, user_text: str = ""):
-    df = get_offers_df().copy()
-    profiles = get_provider_profiles()
 
-    # 1. الفلترة بالقواعد الأساسية (Hard Constraints)
-    filtered = df[(df["price"] <= max_budget) & (df["quota_gb"] >= min_gb)]
-    if service_type != "الكل":
-        filtered = filtered[filtered["type"] == service_type]
+def recommend_offers(
+    max_budget: int,
+    service_type: str,
+    min_gb: int,
+    ranks: dict,
+    user_text: str = "",
+    selected_companies: list = None
+):
+    # 1. تجهيز التفضيلات الأساسية من UI
+    user_preferences = {
+        "budget": max_budget,
+        "service_type": SERVICE_TYPE_MAPPING[service_type],
+        "min_quota": min_gb,
+        "priorities": ranks,
+        "nlp_text": user_text,
+        "companies": selected_companies or None,
+    }
 
-    # لو مفيش باقات مطابقة بالظبط، نوسع الفلتر شوية عشان منرجعش شاشة فاضية
-    relaxed = False
-    if filtered.empty:
-        filtered = df.copy()
-        if service_type != "الكل":
-            filtered = filtered[filtered["type"] == service_type]
-        relaxed = True
+    # 2. استخراج التفضيلات من النص باستخدام نفس LLM الموجود في Assistant
+    if user_text and user_text.strip():
+        extracted_preferences = extract_preferences(user_text)
 
-    # 2. حساب الأوزان من ترتيب المستخدم (1 = وزن 5، 5 = وزن 1)
-    weights = {k: 6 - v for k, v in ranks.items()}
+        if extracted_preferences.get("budget") is not None:
+            user_preferences["budget"] = extracted_preferences["budget"]
 
-    # تعزيز بسيط للأوزان لو المستخدم كتب كلمات مفتاحية في الوصف الحر
-    text_lower = (user_text or "").lower()
-    if any(w in text_lower for w in ["شبكة", "تغطية", "network", "سريع"]):
-        weights["network"] += 2
-    if any(w in text_lower for w in ["رخيص", "سعر", "ميزانية", "price", "budget", "توفير"]):
-        weights["price"] += 2
-    if any(w in text_lower for w in ["خدمة عملاء", "دعم", "service", "support"]):
-        weights["service"] += 2
-    if any(w in text_lower for w in ["تطبيق", "ابلكيشن", "app"]):
-        weights["app"] += 2
+        extracted_service = extracted_preferences.get("service_type")
 
-    total_weight = sum(weights.values()) or 1
-    top_priorities = [k for k, v in ranks.items() if v == min(ranks.values())]
+        if extracted_service and extracted_service != "all":
+            user_preferences["service_type"] = extracted_service
 
+        extracted_quota = extracted_preferences.get("min_quota")
+
+        if extracted_quota is not None and extracted_quota > 0:
+            user_preferences["min_quota"] = extracted_quota
+
+    # 3. تشغيل Recommendation Engine
+    engine_result = run_recommendation_engine(user_preferences)
+
+    recommendations = engine_result.get("recommendations", [])
+
+    if not recommendations:
+        return [], False
+
+    # 4. تجهيز النتائج لتناسب Streamlit UI
     results = []
-    for _, row in filtered.iterrows():
-        prof = profiles[row["provider"]]
-        scores = prof["scores"]
 
-        # حساب نسبة التطابق المرجّحة
-        weighted_score = sum(scores[k] * weights[k] for k in weights) / total_weight
+    for item in recommendations:
+        provider = item.get("company_name")
 
-        # مكافأة صغيرة لو السعر أقل من الميزانية بكثير
-        budget_bonus = 4 if row["price"] <= max_budget else -10
-        match_pct = int(min(98, max(55, round(weighted_score + budget_bonus))))
+        price = item.get("price_egp")
+        quota_gb = item.get("quota_gb")
+        final_score = item.get("final_score", 0)
 
-        # بناء 3 أسباب واضحة للترشيح (Explainability)
-        reasons = []
-        if not relaxed:
-            reasons.append(f"مناسبة لميزانيتك ({row['price']} ج.م) وتوفر {row['quota_gb']} جيجا بسعر {row['price_per_gb']} ج.م/جيجا.")
-        else:
-            reasons.append(f"أقرب باقة متاحة لاحتياجك بسعر {row['price']} ج.م وسعة {row['quota_gb']} جيجا.")
+        try:
+            price = float(price) if price is not None else None
+            quota_gb = float(quota_gb) if quota_gb is not None else None
 
-        for p_key in top_priorities[:2]:
-            reasons.append(f"تقييم قوي في أولويتك الأساسية ({FACTOR_LABELS[p_key]}): {scores[p_key]}%.")
+            price_per_gb = (
+                round(price / quota_gb, 2)
+                if price is not None and quota_gb and quota_gb > 0
+                else None
+            )
+        except (TypeError, ValueError):
+            price_per_gb = None
 
-        if len(reasons) < 3:
-            reasons.append(f"نسبة المشاعر الإيجابية لعملاء {row['provider']} تصل إلى {prof['positive_sentiment']}%.")
+        # 5. بناء أسباب الترشيح من نتائج Scoring الفعلية
+        reasons = [
+            f"التقييم النهائي للباقة {round(final_score, 2)}%."
+        ]
+
+        provider_score = item.get("provider_score")
+        offer_score = item.get("offer_score")
+
+        if provider_score is not None:
+            reasons.append(
+                f"تقييم الشركة بناءً على أولوياتك {round(provider_score, 2)}%."
+            )
+
+        if offer_score is not None:
+            reasons.append(
+                f"تقييم العرض نفسه {round(offer_score, 2)}%."
+            )
 
         results.append({
-            "provider": row["provider"],
-            "title": row["title"],
-            "type": row["type"],
-            "price": row["price"],
-            "quota_gb": row["quota_gb"],
-            "price_per_gb": row["price_per_gb"],
-            "validity": row["validity"],
-            "match_pct": match_pct,
+            "provider": provider,
+            "title": item.get("offer_title"),
+            "type": item.get("offer_category", ""),
+            "price": price,
+            "quota_gb": round(quota_gb, 2) if quota_gb is not None else None,
+            "price_per_gb": price_per_gb,
+            "validity": item.get("validity_days"),
+            "match_pct": round(final_score),
             "reasons": reasons[:3],
         })
 
-    results.sort(key=lambda x: x["match_pct"], reverse=True)
-    return results[:3], relaxed
+    return results, False

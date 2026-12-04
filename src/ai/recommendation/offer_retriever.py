@@ -1,7 +1,7 @@
 from src.data_loading.connections.database_connection import get_db_connection
 from src.ai.recommendation.offer_classifier import ( classify_offer, normalize_quota_to_gb, get_quota_type)
 
-def retrieve_offers(company=None, offer_category=None, target_customer=None, min_quota=None, quota_unit=None, min_speed=None, max_price=None, sort_by="price", limit=20, quota_unit_mode=None):
+def retrieve_offers(companies=None, company=None, offer_category=None, target_customer=None, min_quota=None, quota_unit=None, min_speed=None, max_price=None, sort_by="price", limit=20, quota_unit_mode=None):
     """
     Retrieve telecom offers from the Gold Data Warehouse
     based on user preferences.
@@ -37,9 +37,14 @@ def retrieve_offers(company=None, offer_category=None, target_customer=None, min
     params = []
 
     # Company filter
-    if company:
+    if companies:
+        placeholders = ", ".join(["%s"] * len(companies))
+        query += f" AND LOWER(dc.company_name) IN ({placeholders})"
+        params.extend([c.lower() for c in companies])
+
+    elif company:
         query += " AND LOWER(dc.company_name) = LOWER(%s)"
-        params.append(company)
+        params.append(company.lower())
 
     # Offer category filter
     if offer_category:
@@ -148,6 +153,7 @@ def retrieve_offers_for_preferences(preferences, limit=100):
         raise ValueError(f"Unsupported service type: {service_type}")
 
     offers = retrieve_offers(
+        companies=preferences.get("companies"),
         offer_category=offer_category,
         max_price=budget,
         quota_unit_mode="internet" if service_type == "mobile_data" else None,
@@ -218,7 +224,35 @@ def retrieve_offers_for_preferences(preferences, limit=100):
         return general_offers
     
     # Other Service Types
-    if min_quota > 0:
-        return [offer for offer in offers if offer["quota_amount"] is not None and offer["quota_amount"] >= min_quota]
+    processed_offers = []
 
-    return offers
+    for offer in offers:
+        quota_type = get_quota_type(offer)
+
+        if quota_type == "unlimited":
+            offer["quota_gb"] = None
+            offer["quota_type"] = "unlimited"
+
+        elif quota_type == "internet":
+            quota_gb = normalize_quota_to_gb(offer)
+
+            offer["quota_gb"] = quota_gb
+            offer["quota_type"] = "internet"
+
+        else:
+            offer["quota_gb"] = None
+            offer["quota_type"] = quota_type
+
+        processed_offers.append(offer)
+
+    if min_quota > 0:
+        return [
+            offer for offer in processed_offers
+            if offer["quota_type"] == "unlimited"
+            or (
+                offer["quota_gb"] is not None
+                and offer["quota_gb"] >= min_quota
+            )
+        ]
+
+    return processed_offers

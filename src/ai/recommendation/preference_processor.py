@@ -28,7 +28,7 @@ def process_preferences(preferences: dict[str, Any],) -> dict[str, Any]:
     min_quota = preferences.get("min_quota", 0)
     priorities = preferences.get("priorities")
     nlp_text = preferences.get("nlp_text", "")
-
+    companies = preferences.get("companies")
 
     # Budget Validation
     if budget is not None:
@@ -64,6 +64,14 @@ def process_preferences(preferences: dict[str, Any],) -> dict[str, Any]:
 
     nlp_text = nlp_text.strip()
 
+    if companies is not None:
+        if not isinstance(companies, list):
+            raise ValueError("Companies must be a list.")
+
+        companies = [company.strip() for company in companies if isinstance(company, str) and company.strip()]
+
+        if not companies:
+            companies = None
 
     # Processed Preferences
     processed_preferences = {
@@ -73,6 +81,7 @@ def process_preferences(preferences: dict[str, Any],) -> dict[str, Any]:
         "priorities": priorities,
         "weights": weights,
         "nlp_text": nlp_text,
+        "companies": companies,
     }
 
     return processed_preferences

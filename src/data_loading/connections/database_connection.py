@@ -1,10 +1,13 @@
 from os import getenv
-
 import psycopg
 from dotenv import load_dotenv
 
 
-load_dotenv()
+environment = getenv("TELESCOPE_ENV", "local").lower()
+
+env_file = ".env.azure" if environment == "azure" else ".env"
+
+load_dotenv(dotenv_path=env_file)
 
 
 def get_db_connection():
@@ -16,6 +19,7 @@ def get_db_connection():
         "dbname": getenv("POSTGRES_DB"),
         "user": getenv("POSTGRES_USER"),
         "password": getenv("POSTGRES_PASSWORD"),
+        "sslmode": getenv("POSTGRES_SSLMODE", "prefer"),
     }
 
     required_fields = ["dbname", "user", "password"]
