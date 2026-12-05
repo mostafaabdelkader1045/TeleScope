@@ -25,11 +25,8 @@ def render_recommender():
             st.caption("الشروط الأساسية للباقة (Hard Constraints)")
 
             max_budget = st.slider("الميزانية الشهرية القصوى (ج.م / شهر)", 50, 1000, 250, step=10)
-            service_type = st.radio(
-                "نوع الخدمة المطلوبة",
-                ["الكل", "فليكس / كنترول", "إنترنت موبايل", "إنترنت منزلي DSL"],
-                horizontal=True,
-            )
+            service_type = st.radio("نوع الخدمة المطلوبة", ["الكل", "فليكس / كنترول", "إنترنت موبايل", "إنترنت منزلي DSL"], horizontal=True)
+            selected_companies = st.multiselect("الشركات المطلوبة", options=["Vodafone", "WE", "Orange", "Etisalat"], placeholder="كل الشركات", help="اختار شركة واحدة أو أكثر. اترك الاختيار فارغًا لعرض كل الشركات.")
             min_gb = st.slider("أقل سعة إنترنت مطلوبة (GB)", 0, 250, 15, step=5)
 
         # القسم 2: ترتيب الأولويات من 1 إلى 5
@@ -75,8 +72,23 @@ def render_recommender():
 
         submit = st.button("✨ اعرض أنسب الترشيحات", use_container_width=True)
 
-    # عرض النتائج (تظهر تلقائياً أو عند الضغط)
-    results, relaxed = recommend_offers(max_budget, service_type, min_gb, ranks, user_text)
+    # تشغيل التوصيات عند الضغط على الزر فقط
+        if submit:
+            results, relaxed = recommend_offers(
+                max_budget,
+                service_type,
+                min_gb,
+                ranks,
+                user_text,
+                selected_companies
+            )
+
+            st.session_state["recommendation_results"] = results
+            st.session_state["recommendation_relaxed"] = relaxed
+
+        # الاحتفاظ بالنتائج أثناء Streamlit reruns
+        results = st.session_state.get("recommendation_results", [])
+        relaxed = st.session_state.get("recommendation_relaxed", False)
 
     st.markdown("### 🏆 أفضل 3 ترشيحات ليك")
     if relaxed:
@@ -86,6 +98,8 @@ def render_recommender():
     for idx, item in enumerate(results):
         color = COMPANY_COLORS.get(item["provider"], "#171A53")
         reasons_html = "".join([f"<li style='margin-bottom:6px;'>{r}</li>" for r in item["reasons"]])
+        quota_display = (f"{item['quota_gb']} GB" if item["quota_gb"] is not None else "غير محدد")
+        price_per_gb_display = ( f"{item['price_per_gb']} ج.م" if item["price_per_gb"] is not None else "غير متاح")
 
         card_html = f"""
         <div class="ts-card" style="border-top: 4px solid {color}; height: 100%;">
@@ -101,8 +115,8 @@ def render_recommender():
             <div style="color:#64748B; font-size:0.85rem; margin-bottom:14px;">{item['type']} • صلاحية {item['validity']} يوم</div>
             <div style="display:flex; justify-content:space-between; background:#F8FAFC; padding:10px 12px; border-radius:10px; margin-bottom:14px;">
                 <div><div style="font-size:0.75rem; color:#64748B;">السعر</div><div style="font-weight:800; color:#0F172A;">{item['price']} ج.م</div></div>
-                <div><div style="font-size:0.75rem; color:#64748B;">السعة</div><div style="font-weight:800; color:#0F172A;">{item['quota_gb']} GB</div></div>
-                <div><div style="font-size:0.75rem; color:#64748B;">سعر الجيجا</div><div style="font-weight:800; color:#0EA5E9;">{item['price_per_gb']} ج.م</div></div>
+                <div><div style="font-size:0.75rem; color:#64748B;">السعة</div><div style="font-weight:800; color:#0F172A;">{quota_display}</div></div>
+                <div><div style="font-size:0.75rem; color:#64748B;">سعر الجيجا</div><div style="font-weight:800; color:#0EA5E9;">{price_per_gb_display}</div></div>
             </div>
             <div style="font-weight:700; font-size:0.88rem; color:#171A53; margin-bottom:6px;">ليه رشحنا الباقة دي؟</div>
             <ul style="padding-right:18px; margin:0; font-size:0.84rem; color:#334155; line-height:1.5;">

@@ -5,6 +5,7 @@ import os
 import pandas as pd
 import numpy as np
 import re
+import gc
 
 from sklearn.feature_extraction.text import HashingVectorizer, TfidfTransformer
 from sklearn.model_selection import train_test_split
@@ -13,34 +14,20 @@ from scipy.sparse import load_npz
 import joblib
 
 
-INPUT_DIR = Path(
-    os.getenv(
-        "TELESCOPE_INPUT_DIR",
-        r"D:\Depi\Data Engineering\Final Project\data"
-    )
-)
+INPUT_DIR = Path(os.getenv("TELESCOPE_INPUT_DIR", r"D:\Depi\Data Engineering\Final Project\data"))
+OUTPUT_DIR = Path(os.getenv("TELESCOPE_OUTPUT_DIR", r"D:\Depi\Data Engineering\Final Project\data\processed"))
 
-OUTPUT_DIR = Path(
-    os.getenv(
-        "TELESCOPE_OUTPUT_DIR",
-        r"D:\Depi\Data Engineering\Final Project\data\processed"
-    )
-)
-
-SOURCES = [
-    {"path": INPUT_DIR / "orange_reviews_ar.csv", "provider": "Orange", "language": "ar"},
-    {"path": INPUT_DIR / "orange_reviews_en.csv", "provider": "Orange", "language": "en"},
-
-    {"path": INPUT_DIR / "vodafone_reviews_ar.csv", "provider": "Vodafone", "language": "ar"},
-    {"path": INPUT_DIR / "vodafone_reviews_en.csv", "provider": "Vodafone", "language": "en"},
-
-    {"path": INPUT_DIR / "com.ucare.we_ar_reviews.csv", "provider": "WE", "language": "ar"},
-    {"path": INPUT_DIR / "com.ucare.we_en_reviews.csv", "provider": "WE", "language": "en"},
-
-    {"path": INPUT_DIR / "com.etisalat_ar_reviews.csv", "provider": "Etisalat", "language": "ar"},
-    {"path": INPUT_DIR / "com.etisalat_en_reviews.csv", "provider": "Etisalat", "language": "en"},
-]
-
+def build_sources(input_dir: Path) -> List[Dict]:
+    return [
+        {"path": input_dir / "orange_reviews_ar.csv", "provider": "Orange", "language": "ar"},
+        {"path": input_dir / "orange_reviews_en.csv", "provider": "Orange", "language": "en"},
+        {"path": input_dir / "vodafone_reviews_ar.csv", "provider": "Vodafone", "language": "ar"},
+        {"path": input_dir / "vodafone_reviews_en.csv", "provider": "Vodafone", "language": "en"},
+        {"path": input_dir / "com.ucare.we_ar_reviews.csv", "provider": "WE", "language": "ar"},
+        {"path": input_dir / "com.ucare.we_en_reviews.csv", "provider": "WE", "language": "en"},
+        {"path": input_dir / "com.etisalat_ar_reviews.csv", "provider": "Etisalat", "language": "ar"},
+        {"path": input_dir / "com.etisalat_en_reviews.csv", "provider": "Etisalat", "language": "en"},
+    ]
 
 def load_reviews(sources: List[Dict]) -> List[pd.DataFrame]:
     loaded_dfs = []
@@ -755,59 +742,123 @@ def apply_tfidf(
 
 
 def run_preprocessing_pipeline(
-    save_cleaned: bool = True
+    save_cleaned: bool = True,
+    input_dir: str | Path = None,
+    output_dir: str | Path = None,
+    run_ml_artifacts: bool = True
 ):
     print("\n========== REVIEWS PREPROCESSING PIPELINE ==========")
 
+    input_dir = Path(
+        input_dir or os.getenv("TELESCOPE_INPUT_DIR", INPUT_DIR)
+    )
+    output_dir = Path(
+        output_dir or os.getenv("TELESCOPE_OUTPUT_DIR", OUTPUT_DIR)
+    )
+
+    sources = build_sources(input_dir)
+
     # 1. Load and combine reviews
-    loaded_dfs = load_reviews(SOURCES)
+    loaded_dfs = load_reviews(sources)
     combined_df = combine_reviews(loaded_dfs)
+
+    del loaded_dfs
+    gc.collect()
 
     # 2. Basic cleaning
     cleaned_df = clean_basic_data(combined_df)
 
+    del combined_df
+    gc.collect()
+
     # 3. Language filtering
     language_filtered_df = filter_by_language(cleaned_df)
+
+    del cleaned_df
+    gc.collect()
 
     # 4. Text normalization
     normalized_df = normalize_text(language_filtered_df)
 
+    del language_filtered_df
+    gc.collect()
+
     # 5. Feature engineering
     featured_df = engineer_features(normalized_df)
 
-    # 6. Tokenization
-    tokenized_df = tokenize_reviews(featured_df)
+    del normalized_df
+    gc.collect()
 
-    # 7. Stopwords removal
-    stopwords_df = remove_stopwords(tokenized_df)
+    # 6. Audit and deduplication
+    if run_ml_artifacts:
 
-    # 8. Audit and deduplication
-    deduplicated_df = audit_and_deduplicate(
-        stopwords_df,
-        dedup_remove=True
-    )
+        # Tokenization is only needed for ML preparation
+        tokenized_df = tokenize_reviews(featured_df)
 
-    # 9. Save cleaned dataset
+        del featured_df
+        gc.collect()
+
+        # Stopwords removal
+        stopwords_df = remove_stopwords(tokenized_df)
+
+        del tokenized_df
+        gc.collect()
+
+        deduplicated_df = audit_and_deduplicate(
+            stopwords_df,
+            dedup_remove=True
+        )
+
+        del stopwords_df
+        gc.collect()
+
+    else:
+        # Silver transformation does not need token lists
+        deduplicated_df = audit_and_deduplicate(
+            featured_df,
+            dedup_remove=True
+        )
+
+        del featured_df
+        gc.collect()
+
+    # 7. Save cleaned Silver dataset
     cleaned_path = None
 
     if save_cleaned:
         cleaned_path = save_processed_data(
             deduplicated_df,
-            OUTPUT_DIR
+            output_dir
         )
 
-    # 10. Train/Test split
+    total_rows = len(deduplicated_df)
+
+    if not run_ml_artifacts:
+        print("\nSilver Reviews Transformation Completed!")
+
+        del deduplicated_df
+        gc.collect()
+
+        return {
+            "cleaned_path": cleaned_path,
+            "total_rows": total_rows
+        }
+
+    # 8. Train/Test split
     train_df, test_df = create_train_test_split(
         deduplicated_df,
         test_size=0.2,
         seed=42
     )
 
-    # 11. HashingTF and TF-IDF
+    del deduplicated_df
+    gc.collect()
+
+    # 9. HashingTF and TF-IDF
     train_features, test_features = apply_tfidf(
         train_df,
         test_df,
-        OUTPUT_DIR,
+        output_dir,
         num_features=2**18
     )
 
@@ -823,4 +874,4 @@ def run_preprocessing_pipeline(
 
 
 if __name__ == "__main__":
-    run_preprocessing_pipeline(save_cleaned=True)
+    run_preprocessing_pipeline(save_cleaned=True, run_ml_artifacts=os.getenv("RUN_ML_ARTIFACTS", "true").lower() == "true")

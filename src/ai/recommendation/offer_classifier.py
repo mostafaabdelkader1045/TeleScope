@@ -11,6 +11,7 @@ SPECIALIZED_KEYWORDS = [
     "music",
     "social",
     "entertainment",
+    "mifi",
     "فيسبوك",
     "facebook",
     "واتساب",
@@ -20,6 +21,8 @@ SPECIALIZED_KEYWORDS = [
     "العاب",
     "ألعاب",
     "موسيقى",
+    "سوشيال", 
+    "سوشيال ميديا"
 ]
 
 AMBIGUOUS_KEYWORDS = ["video", "فيديو"]

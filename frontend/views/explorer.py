@@ -13,20 +13,26 @@ def render_explorer():
     with st.container(border=True):
         f1, f2, f3, f4 = st.columns(4)
         with f1:
-            providers = st.multiselect("الشركة", options=list(COMPANY_COLORS.keys()), default=list(COMPANY_COLORS.keys()))
+            providers = st.multiselect("الشركة", options=sorted(df["provider"].dropna().unique().tolist()), default=sorted(df["provider"].dropna().unique().tolist()))
         with f2:
             offer_types = st.multiselect("نوع الباقة", options=df["type"].unique().tolist(), default=df["type"].unique().tolist())
         with f3:
-            max_price = st.slider("أقصى سعر (ج.م)", 50, 500, 500, step=10)
+            max_price_value = int(df["price"].dropna().max())
+            min_price_value = int(df["price"].dropna().min())
+            max_price = st.slider("أقصى سعر (ج.م)", min_value=min_price_value, max_value=max_price_value, value=max_price_value, step=10)
         with f4:
-            min_gb = st.slider("أقل سعة (GB)", 0, 250, 0, step=5)
+            available_quotas = df["quota_gb"].dropna()
 
-    filtered = df[
-        (df["provider"].isin(providers)) &
-        (df["type"].isin(offer_types)) &
-        (df["price"] <= max_price) &
-        (df["quota_gb"] >= min_gb)
-    ].reset_index(drop=True)
+            max_gb = (int(available_quotas.max() // 5 * 5) if not available_quotas.empty else 5)
+
+            min_gb = st.slider("أقل سعة (GB)", min_value=0, max_value=max_gb, value=0, step=5)
+
+            filtered = df[
+                (df["provider"].isin(providers)) &
+                (df["type"].isin(offer_types)) &
+                (df["price"] <= max_price) &
+                (df["quota_gb"].isna() | (df["quota_gb"] >= min_gb))
+            ].reset_index(drop=True)
 
     # حفظ الباقات المختارة للمقارنة
     if "compare_ids" not in st.session_state:
@@ -41,7 +47,7 @@ def render_explorer():
     # عرض الباقات في شبكة من 3 أعمدة
     cols = st.columns(3, gap="medium")
     for idx, row in filtered.iterrows():
-        color = COMPANY_COLORS.get(row["provider"], "#171A53")
+        color = COMPANY_COLORS.get("e& Egypt" if row["provider"] == "Etisalat" else "WE" if row["provider"] == "We" else row["provider"], "#888888")
         speed_txt = f"{int(row['speed_mbps'])} Mbps" if pd.notna(row["speed_mbps"]) else "سرعة الشبكة"
 
         with cols[idx % 3]:

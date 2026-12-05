@@ -59,21 +59,13 @@ def load_survey():
 
     # Download Excel file
     file_data = download_blob(SOURCE_BLOB)
-
-    workbook = load_workbook(
-        BytesIO(file_data),
-        read_only=True,
-        data_only=True
-    )
+    workbook = load_workbook(BytesIO(file_data), read_only=True, data_only=True)
 
     try:
         if SHEET_NAME not in workbook.sheetnames:
-            raise ValueError(
-                f"Worksheet '{SHEET_NAME}' was not found."
-            )
+            raise ValueError(f"Worksheet '{SHEET_NAME}' was not found.")
 
         worksheet = workbook[SHEET_NAME]
-
         rows = worksheet.iter_rows(values_only=True)
 
         # Read and validate header
@@ -97,33 +89,24 @@ def load_survey():
 
         with get_db_connection() as conn:
             with conn.cursor() as cursor:
-
                 cursor.execute(f"TRUNCATE TABLE {TABLE_NAME}")
 
                 with cursor.copy(copy_query) as copy:
 
                     for row in rows:
-
                         # Skip completely empty rows
                         if all(value is None for value in row):
                             continue
 
                         if len(row) > len(COLUMNS):
                             if any(value is not None for value in row[len(COLUMNS):]):
-                                raise ValueError(
-                                    "Survey row contains unexpected extra columns."
-                                )
+                                raise ValueError("Survey row contains unexpected extra columns.")
 
                         # Match Excel columns with PostgreSQL columns by position
-                        values = [
-                            format_value(value)
-                            for value in row[:len(COLUMNS)]
-                        ]
+                        values = [format_value(value) for value in row[:len(COLUMNS)]]
 
                         # Fill missing trailing columns
-                        values.extend(
-                            [""] * (len(COLUMNS) - len(values))
-                        )
+                        values.extend([""] * (len(COLUMNS) - len(values)))
 
                         writer.writerow(values)
                         loaded_count += 1
@@ -141,17 +124,12 @@ def load_survey():
                     raise ValueError("No survey responses found.")
 
                 # Verify loaded records
-                cursor.execute(
-                    f"SELECT COUNT(*) FROM {TABLE_NAME}"
-                )
-
+                cursor.execute(f"SELECT COUNT(*) FROM {TABLE_NAME}")
                 db_count = cursor.fetchone()[0]
-
                 if db_count != loaded_count:
                     raise ValueError(
                         f"Loading mismatch: "
-                        f"Source={loaded_count}, Database={db_count}"
-                    )
+                        f"Source={loaded_count}, Database={db_count}")
 
         return loaded_count
 

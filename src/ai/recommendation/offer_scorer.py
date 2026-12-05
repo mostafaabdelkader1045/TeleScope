@@ -1,3 +1,5 @@
+import math
+
 # Configuration
 OFFER_WEIGHTS = {
     "price": 0.35,
@@ -51,29 +53,56 @@ def calculate_quota_scores(offers, requested_quota):
     """
     Score quota based on the user's requested quota.
 
-    Unlimited offers receive 100.
-    Offers meeting the requested quota receive 100.
+    If the user specifies a quota:
+        Offers meeting the requested quota receive 100.
+        Smaller offers receive proportional scores.
+
+    If no quota is specified:
+        Scores are normalized against the largest available quota.
+        Unlimited offers receive 100.
     """
 
     scores = {}
+    available_quotas = []
+
+    # Collect valid finite quotas
+    for offer in offers:
+        if offer.get("quota_type") == "unlimited":
+            continue
+
+        try:
+            quota_gb = float(offer.get("quota_gb"))
+
+            if math.isfinite(quota_gb) and quota_gb > 0:
+                available_quotas.append(quota_gb)
+
+        except (TypeError, ValueError):
+            continue
+
+    max_quota = max(available_quotas) if available_quotas else 0
 
     for offer in offers:
         offer_key = offer.get("offer_key")
 
-        quota_type = offer.get("quota_type")
-        quota_gb = offer.get("quota_gb")
-
-        if quota_type == "unlimited":
-            scores[offer_key] = 100
-            continue
-
-        if requested_quota is None or requested_quota <= 0:
+        if offer.get("quota_type") == "unlimited":
             scores[offer_key] = 100
             continue
 
         try:
-            quota_gb = float(quota_gb)
-            score = min(quota_gb / requested_quota, 1) * 100
+            quota_gb = float(offer.get("quota_gb"))
+
+            if not math.isfinite(quota_gb) or quota_gb <= 0:
+                scores[offer_key] = 0
+                continue
+
+            if requested_quota is None or requested_quota <= 0:
+                if max_quota > 0:
+                    score = (quota_gb / max_quota) * 100
+                else:
+                    score = 0
+            else:
+                score = min(quota_gb / requested_quota, 1) * 100
+
             scores[offer_key] = round(score, 2)
 
         except (TypeError, ValueError):
