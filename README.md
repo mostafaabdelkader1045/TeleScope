@@ -1,7 +1,7 @@
 <div align="center">
 
-# TeleScope.ai 📡
-
+<img src="docs/images/telescope-banner.jpeg" alt="TeleScope.ai" width="100%" />
+# TeleScope.ai 
 ### See the bigger picture.
 ### Egyptian Telecom Market Intelligence Platform
 
