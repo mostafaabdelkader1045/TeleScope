@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/telescope-banner.jpeg" alt="TeleScope.ai" width="100%" />
+<img src="docs/images/WhatsApp Image 2026-12-05 at 9.20.46 PM.jpeg" alt="TeleScope.ai" width="100%" />
 
 ### TeleScope.ai — See the bigger picture.
 ### Egyptian Telecom Market Intelligence Platform
