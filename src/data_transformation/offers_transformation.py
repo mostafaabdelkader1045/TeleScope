@@ -1,18 +1,12 @@
 import json
 import logging
+import os
 
 from pathlib import Path
 
 import pandas as pd
 
-from .config import (
-    RAW_DATA_PATH,
-    PROCESSED_DATA_PATH,
-    DATA_SOURCE,
-    AZURE_STORAGE_ACCOUNT,
-    AZURE_CONTAINER,
-    AZURE_RAW_BLOB,
-)
+from .config import (RAW_DATA_PATH, PROCESSED_DATA_PATH, DATA_SOURCE, AZURE_STORAGE_ACCOUNT, AZURE_CONTAINER, AZURE_RAW_BLOB)
 
 
 # =========================================================
@@ -192,28 +186,19 @@ def parse_json_records(raw_data):
 def load_local_data(file_path):
     """
     Load JSON data from a local file.
+    Supports temporary files downloaded by Airflow.
     """
-
     file_path = Path(file_path)
 
-    logger.info("Loading local data from %s", file_path)
-
     if not file_path.exists():
-        raise FileNotFoundError(
-            f"File not found: {file_path}"
-        )
+        raise FileNotFoundError(f"Raw data file not found: {file_path}")
 
-    raw_data = file_path.read_text(
-        encoding="utf-8"
-    )
-
+    logger.info("Loading local JSON file: %s", file_path)
+    raw_data = file_path.read_text(encoding="utf-8-sig")
     df = parse_json_records(raw_data)
-
     logger.info("Local data loaded successfully")
 
     return df
-
-
 # =========================================================
 # 5. Load Azure Data
 # =========================================================
@@ -281,34 +266,23 @@ def load_azure_data():
 
 def load_data():
     """
-    Load data according to DATA_SOURCE configuration.
+    Load data according to runtime environment configuration.
     """
-
     logger.info("Starting data loading stage")
+    data_source = os.getenv("DATA_SOURCE", DATA_SOURCE).lower()
 
-    if DATA_SOURCE == "local":
+    raw_data_path = os.getenv("RAW_DATA_PATH", str(RAW_DATA_PATH))
 
-        df = load_local_data(
-            RAW_DATA_PATH
-        )
-
-    elif DATA_SOURCE == "azure":
-
+    if data_source == "local":
+        df = load_local_data(raw_data_path)
+    elif data_source == "azure":
         df = load_azure_data()
-
     else:
+        raise ValueError(f"Unsupported DATA_SOURCE: {data_source}")
 
-        raise ValueError(
-            f"Unsupported DATA_SOURCE: {DATA_SOURCE}"
-        )
-
-    logger.info(
-        "Data loading completed. Shape: %s",
-        df.shape
-    )
+    logger.info("Data loading completed. Shape: %s",df.shape)
 
     return df
-
 
 # =========================================================
 # 7. Standardize Offer Types
@@ -601,28 +575,17 @@ def validate_offers(df):
     """
     Validate the transformed dataset.
     """
-
     logger.info("Starting data validation")
 
     # Empty dataset
     if df.empty:
-
-        raise ValueError(
-            "Validation failed: dataset is empty"
-        )
+        raise ValueError("Validation failed: dataset is empty")
 
     # Required columns
-    missing_columns = [
-        column
-        for column in REQUIRED_COLUMNS
-        if column not in df.columns
-    ]
+    missing_columns = [column for column in REQUIRED_COLUMNS if column not in df.columns]
 
     if missing_columns:
-
-        raise ValueError(
-            f"Missing required columns: {missing_columns}"
-        )
+        raise ValueError(f"Missing required columns: {missing_columns}")
 
     logger.info("Required columns check passed")
 
@@ -640,87 +603,43 @@ def validate_offers(df):
     }
 
     for check_name, count in invalid_counts.items():
-
         if count > 0:
-
-            logger.error(
-                "%s: %d records",
-                check_name,
-                count
-            )
+            logger.error("%s: %d records", check_name, count)
 
     if any(invalid_counts.values()):
-
-        raise ValueError(
-            f"Numeric validation failed: {invalid_counts}"
-        )
+        raise ValueError(f"Numeric validation failed: {invalid_counts}")
 
     logger.info("Numeric validation passed")
 
     # Category validation
-    unmapped_types = df.loc[
-        ~df["offer_type"].isin(set(TYPE_MAP.values())),
-        "offer_type"
-    ].dropna().unique()
+    unmapped_types = df.loc[~df["offer_type"].isin(set(TYPE_MAP.values())), "offer_type"].dropna().unique()
 
     if len(unmapped_types):
+        logger.warning("Unmapped offer types: %s", unmapped_types.tolist())
 
-        logger.warning(
-            "Unmapped offer types: %s",
-            unmapped_types.tolist()
-        )
-
-    unmapped_categories = df.loc[
-        df["offer_category"].isna(),
-        "offer_type"
-    ].dropna().unique()
+    unmapped_categories = df.loc[df["offer_category"].isna(), "offer_type"].dropna().unique()
 
     if len(unmapped_categories):
-
-        logger.warning(
-            "Offers with missing categories: %s",
-            unmapped_categories.tolist()
-        )
+        logger.warning("Offers with missing categories: %s", unmapped_categories.tolist())
 
     # Missing values
-    missing_counts = (
-        df.isna()
-        .sum()
-    )
-
-    missing_counts = (
-        missing_counts[missing_counts > 0]
-    )
+    missing_counts = (df.isna().sum())
+    missing_counts = (missing_counts[missing_counts > 0])
 
     if not missing_counts.empty:
-
-        logger.warning(
-            "Missing values detected: %s",
-            missing_counts.to_dict()
-        )
-
+        logger.warning("Missing values detected: %s", missing_counts.to_dict())
     else:
-
         logger.info("No missing values found")
 
     # Duplicate validation
     duplicate_count = df.duplicated().sum()
 
     if duplicate_count:
-
-        logger.warning(
-            "Found %d duplicate records",
-            duplicate_count
-        )
-
+        logger.warning("Found %d duplicate records", duplicate_count)
     else:
-
         logger.info("No duplicate records found")
 
-    logger.info(
-        "Validation completed successfully. Shape: %s",
-        df.shape
-    )
+    logger.info("Validation completed successfully. Shape: %s", df.shape)
 
     return df
 
@@ -733,17 +652,11 @@ def transform_offers(df):
     """
     Apply all transformation steps.
     """
-
     logger.info("Starting transformation pipeline")
-
-    logger.info(
-        "Initial shape: %s",
-        df.shape
-    )
+    logger.info("Initial shape: %s", df.shape)
 
     # Standardization
     df = standardize_offer_types(df)
-
     df = standardize_categories(df)
 
     # Missing values
@@ -764,22 +677,13 @@ def transform_offers(df):
     
     # Remove unnecessary column
     if "scraped_at" in df.columns:
-
-        df = df.drop(
-            columns=["scraped_at"]
-        )
-
+        df = df.drop(columns=["scraped_at"])
         logger.info("Removed scraped_at column")
 
     # Data validation
     df = validate_offers(df)
-
     logger.info("Transformation completed successfully")
-
-    logger.info(
-        "Final shape: %s",
-        df.shape
-    )
+    logger.info("Final shape: %s", df.shape)
 
     return df
 
@@ -792,29 +696,11 @@ def save_data(df, output_path):
     """
     Save transformed data to CSV.
     """
-
     output_path = Path(output_path)
-
-    output_path.parent.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
-    logger.info(
-        "Saving processed data to %s",
-        output_path
-    )
-
-    df.to_csv(
-        output_path,
-        index=False,
-        encoding="utf-8-sig"
-    )
-
-    logger.info(
-        "Data saved successfully. Records: %d",
-        len(df)
-    )
+    output_path.parent.mkdir( parents=True, exist_ok=True)
+    logger.info("Saving processed data to %s", output_path)
+    df.to_csv( output_path, index=False, encoding="utf-8-sig")
+    logger.info("Data saved successfully. Records: %d", len(df))
 
     return output_path
 
@@ -829,11 +715,7 @@ def run_transformation():
     """
 
     logger.info("=" * 60)
-
-    logger.info(
-        "Telecom Offers Transformation Started"
-    )
-
+    logger.info("Telecom Offers Transformation Started")
     logger.info("=" * 60)
 
     # Load
@@ -842,23 +724,15 @@ def run_transformation():
     # Transform
     transformed_df = transform_offers(raw_df)
 
+    # Resolve output path
+    output_path = os.getenv("PROCESSED_DATA_PATH", str(PROCESSED_DATA_PATH))
+
     # Save
-    output_path = save_data(
-        transformed_df,
-        PROCESSED_DATA_PATH
-    )
-
-    logger.info(
-        "Pipeline completed successfully"
-    )
-
-    logger.info(
-        "Output file: %s",
-        output_path
-    )
+    output_path = save_data(transformed_df, output_path)
+    logger.info("Pipeline completed successfully")
+    logger.info("Output file: %s", output_path)
 
     return transformed_df
-
 
 # =========================================================
 # 18. Local Execution
