@@ -12,3 +12,4 @@ pgvector
 openpyxl
 scikit-learn
 streamlit-option-menu
+plotly
