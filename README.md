@@ -1,64 +1,19 @@
-<div align="center">
+# TeleScope.ai 📡
 
 <img src="docs/images/WhatsApp Image 2026-12-05 at 9.20.46 PM.jpeg" alt="TeleScope.ai" width="100%" />
 
 ### TeleScope.ai — See the bigger picture.
-### Egyptian Telecom Market Intelligence Platform
+### Egyptian Telecom Reviews, Surveys & Offers Analytics Platform
 
-<p>
-  <img src="https://img.shields.io/badge/Python-blue?logo=python" />
-  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql" />
-  <img src="https://img.shields.io/badge/Apache_Airflow-017CEE?logo=apacheairflow" />
-  <img src="https://img.shields.io/badge/Azure_Blob_Storage-0089D6?logo=microsoftazure" />
-  <img src="https://img.shields.io/badge/Docker-2496ED?logo=docker" />
-  <img src="https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit" />
-  <img src="https://img.shields.io/badge/pgvector-336791" />
-</p>
+TeleScope.ai is a data-driven analytics project designed to analyze customer reviews, survey responses, and telecom offers from Egyptian telecommunications providers.
 
-<p>
-  <a href="#overview">Overview</a> •
-  <a href="#problem-statement--objectives">Objectives</a> •
-  <a href="#data-sources--collection">Data Sources</a> •
-  <a href="#architecture--data-pipeline">Architecture</a> •
-  <a href="#data-warehouse-design">Data Warehouse</a> •
-  <a href="#ai--analytics-components">AI & Analytics</a> •
-  <a href="#streamlit-application">Dashboard</a> •
-  <a href="#setup--execution">Setup</a> •
-  <a href="#project-results">Results</a> •
-  <a href="#team">Team</a>
-</p>
-
-</div>
+The project aims to transform raw data into structured, reliable, and analytical data that can help users understand customer satisfaction, compare telecom providers, evaluate services, and identify the most suitable providers and offers based on customer preferences.
 
 ---
 
-## Overview
+## 📌 Project Overview
 
-**TeleScope.ai** is an Egyptian telecom market intelligence platform that consolidates customer application reviews, customer survey responses, and telecom offers into a structured data environment.
-
-The platform combines Data Engineering, Data Warehousing, Analytics, and AI-assisted decision support to help users:
-
-- Explore customer feedback and experiences.
-- Compare Egyptian telecom providers using available review and survey indicators.
-- Understand and explore available telecom offers.
-- Retrieve relevant customer reviews through semantic search.
-- Receive offer recommendations based on their requirements.
-- Ask questions through an AI assistant connected to project data tools.
-
-The platform currently covers four major Egyptian telecommunications providers:
-
-- WE
-- Orange
-- Vodafone
-- Etisalat (e& Egypt)
-
-> **Architecture status:** TeleScope.ai uses a hybrid deployment. Azure Blob Storage hosts the data lake, and Azure Database for PostgreSQL hosts the Data Warehouse. Apache Airflow currently orchestrates Bronze-to-Silver transformations only. Separate Python scripts load Silver data into PostgreSQL, while Gold SQL Views are maintained in PostgreSQL.
-
----
-
-## Problem Statement & Objectives
-
-Telecom customers often need to compare providers and offers using information scattered across application reviews, survey feedback, and offer descriptions. These sources differ in structure and content, making direct comparison difficult and time-consuming.
+The Egyptian telecommunications market includes several providers offering different internet and mobile services. Customers often rely on reviews, ratings, personal experiences, and offers when choosing a provider.
 
 TeleScope.ai addresses this challenge by:
 
