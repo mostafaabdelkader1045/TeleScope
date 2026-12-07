@@ -30,11 +30,21 @@ def normalize_provider(provider):
 
 def render_overview():
 
+    # Arabic text alignment only. Keep Streamlit layout and sidebar direction unchanged.
     st.markdown("""
     <style>
-    .stApp, [data-testid="stMarkdownContainer"], [data-testid="stMetric"],
-    [data-testid="stTabs"], .stAlert {
-        direction: rtl;
+    /* Align Arabic text without reversing the application layout */
+    [data-testid="stMarkdownContainer"] {
+        text-align: right;
+    }
+
+    [data-testid="stMetricLabel"],
+    [data-testid="stMetricValue"],
+    [data-testid="stMetricDelta"] {
+        text-align: right;
+    }
+
+    [data-testid="stAlert"] [data-testid="stMarkdownContainer"] {
         text-align: right;
     }
     </style>
