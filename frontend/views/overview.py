@@ -3,7 +3,7 @@ import pandas as pd
 import plotly.express as px
 
 from services.db_service import (
-    get_عروض_df,
+    get_offers_df,
     get_provider_profiles,
     get_sentiment_summary,
     get_importance_satisfaction,
@@ -67,7 +67,7 @@ def render_overview():
     # LOAD DATA
     # =============================================
 
-    عروض = get_عروض_df()
+    offers = get_offers_df()
     profiles = get_provider_profiles()
     sentiment = get_sentiment_summary()
 
@@ -78,13 +78,13 @@ def render_overview():
     trend_df = get_negative_review_trend()
     response_df = get_developer_response_summary()
 
-    if عروض.empty:
+    if offers.empty:
         st.warning("لا تتوفر بيانات للعروض حاليًا.")
         return
 
     # Normalize providers
 
-    عروض["provider"] = عروض["provider"].apply(normalize_provider)
+    offers["provider"] = offers["provider"].apply(normalize_provider)
 
     if not sentiment.empty:
         sentiment["provider_name"] = (
@@ -120,7 +120,7 @@ def render_overview():
 
             comparison_rows.append({
                 "شركة الاتصالات": provider,
-                "إجمالي العروض": profile["total_عروض"],
+                "إجمالي العروض": profile["total_offers"],
                 "متوسط سعر الجيجابايت": profile["avg_price_gb"],
                 "التقييم العام": profile["overall_rating"],
             })
@@ -181,7 +181,7 @@ def render_overview():
                 score_labels = {
                     "network": "جودة الشبكة",
                     "price": "الأسعار",
-                    "عروض": "جودة الإنترنت",
+                    "offers": "جودة الإنترنت",
                     "service": "خدمة العملاء",
                     "app": "تطبيق الهاتف المحمول",
                 }
@@ -239,14 +239,14 @@ def render_overview():
 
         # Offers by Provider
 
-        عروض_by_provider = (
-            عروض.groupby("provider")
+        offers_by_provider = (
+            offers.groupby("provider")
             .size()
             .sort_values(ascending=False)
         )
 
-        largest_catalog_provider = عروض_by_provider.index[0]
-        largest_catalog_count = عروض_by_provider.iloc[0]
+        largest_catalog_provider = offers_by_provider.index[0]
+        largest_catalog_count = offers_by_provider.iloc[0]
 
         # أعلى نسبة تقييمات بخمس نجوم
 
@@ -299,7 +299,7 @@ def render_overview():
 
         # أكثر فئات العروض شيوعًا
 
-        most_common_offer = عروض["type"].value_counts().idxmax()
+        most_common_offer = offers["type"].value_counts().idxmax()
 
         # =============================================
         # INSIGHT CARDS
@@ -406,7 +406,7 @@ def render_overview():
 
                     - **أكبر مجموعة من العروض:** {largest_catalog_provider}.
 
-                    - **إجمالي العروض:** {len(عروض):,}.
+                    - **إجمالي العروض:** {len(offers):,}.
                     """
                 )
 
@@ -436,14 +436,14 @@ def render_overview():
 
                 st.markdown("#### توزيع العروض حسب الشركة والنوع")
 
-                عروض_by_type = (
-                    عروض.groupby(["provider", "type"])
+                offers_by_type = (
+                    offers.groupby(["provider", "type"])
                     .size()
                     .reset_index(name="عدد العروض")
                 )
 
                 fig = px.bar(
-                    عروض_by_type,
+                    offers_by_type,
                     x="provider",
                     y="عدد العروض",
                     color="type",
@@ -470,7 +470,7 @@ def render_overview():
                 st.markdown("#### توزيع خدمات السوق")
 
                 offer_types = (
-                    عروض.groupby("type")
+                    offers.groupby("type")
                     .size()
                     .reset_index(name="عدد العروض")
                     .sort_values("عدد العروض", ascending=False)
@@ -505,10 +505,10 @@ def render_overview():
 
                 st.markdown("#### متوسط سعر الجيجابايت")
 
-                data_per_gb = عروض[
-                    (عروض["validity"] >= 28)
-                    & (عروض["quota_gb"] > 0)
-                    & (عروض["price_per_gb"] > 0)
+                data_per_gb = offers[
+                    (offers["validity"] >= 28)
+                    & (offers["quota_gb"] > 0)
+                    & (offers["price_per_gb"] > 0)
                 ].copy()
 
                 if not data_per_gb.empty:
@@ -549,7 +549,7 @@ def render_overview():
 
                 st.markdown("#### توزيع أسعار العروض حسب نوع الخدمة")
 
-                price_data = عروض.dropna(
+                price_data = offers.dropna(
                     subset=["price"]
                 ).copy()
 
