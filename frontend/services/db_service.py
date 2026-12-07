@@ -13,7 +13,7 @@ COMPANY_COLORS = {
 }
 
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=300, show_spinner=False)
 def get_offers_df():
     query = """
         SELECT
@@ -94,7 +94,7 @@ def get_offers_df():
     return df[["id", "provider", "title", "type", "price", "quota_gb", "speed_mbps", "validity", "target", "price_per_gb"]]
 
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=300, show_spinner=False)
 def get_provider_profiles():
     """Build provider profiles using real survey, offers, and reviews data."""
 
@@ -284,7 +284,7 @@ def get_provider_profiles():
     return profiles
 
 # SENTIMENT ANALYSIS - REAL DATABASE DATA
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=300, show_spinner=False)
 def get_sentiment_summary():
     """
     Get sentiment counts and percentages for each telecom provider.
@@ -316,7 +316,7 @@ def get_sentiment_summary():
     return pd.DataFrame(rows, columns=columns)
 
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=300, show_spinner=False)
 def get_sentiment_reviews(provider=None, sentiment=None, limit=100):
     """
     Get actual customer reviews with sentiment labels.
@@ -361,7 +361,7 @@ def get_sentiment_reviews(provider=None, sentiment=None, limit=100):
     return pd.DataFrame(rows, columns=columns)
 
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=300, show_spinner=False)
 def get_importance_satisfaction():
     """Compare customer importance and satisfaction across matching factors."""
 
@@ -404,7 +404,7 @@ def get_importance_satisfaction():
 
     return pd.DataFrame(rows, columns=columns)    
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=300, show_spinner=False)
 def get_survey_respondent_profile():
     """Get survey respondents distribution by spending and tenure."""
 
@@ -426,7 +426,7 @@ def get_survey_respondent_profile():
 
     return pd.DataFrame(rows, columns=columns)
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=300, show_spinner=False)
 def get_rating_distribution():
     """Get Google Play rating distribution by telecom provider."""
 
@@ -455,7 +455,7 @@ def get_rating_distribution():
     return pd.DataFrame(rows, columns=columns)    
 
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=300, show_spinner=False)
 def get_negative_review_trend():
     """Get yearly negative rating percentage by telecom provider."""
 
@@ -490,7 +490,7 @@ def get_negative_review_trend():
     return pd.DataFrame(rows, columns=columns)
 
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=300, show_spinner=False)
 def get_developer_response_summary():
     """Get developer response statistics by telecom provider."""
 
