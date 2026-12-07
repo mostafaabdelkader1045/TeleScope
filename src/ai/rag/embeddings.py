@@ -7,7 +7,7 @@ MODEL_NAME = "intfloat/multilingual-e5-small"
 class EmbeddingService:
 
     def __init__(self):
-        self.model = SentenceTransformer(MODEL_NAME, local_files_only=True)
+        self.model = SentenceTransformer(MODEL_NAME, local_files_only=False)
 
     def embed_documents(self, texts):
         texts = [
