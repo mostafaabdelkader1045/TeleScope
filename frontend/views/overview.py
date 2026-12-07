@@ -3,7 +3,7 @@ import pandas as pd
 import plotly.express as px
 
 from services.db_service import (
-    get_offers_df,
+    get_عروض_df,
     get_provider_profiles,
     get_sentiment_summary,
     get_importance_satisfaction,
@@ -30,24 +30,35 @@ def normalize_provider(provider):
 
 def render_overview():
 
+    st.markdown("""
+    <style>
+    .stApp, [data-testid="stMarkdownContainer"], [data-testid="stMetric"],
+    [data-testid="stTabs"], .stAlert {
+        direction: rtl;
+        text-align: right;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
+
     # =============================================
     # PAGE HEADER
     # =============================================
 
     st.markdown(
-        '<div class="hero-badge">Market Intelligence Dashboard</div>',
+        '<div class="hero-badge">لوحة ذكاء السوق</div>',
         unsafe_allow_html=True
     )
 
     st.markdown(
-        '<h1 class="hero-title">Market Overview</h1>',
+        '<h1 class="hero-title">نظرة عامة على السوق</h1>',
         unsafe_allow_html=True
     )
 
     st.markdown(
         '<p class="hero-subtitle">'
-        'Comprehensive analysis of the Egyptian telecom market, '
-        'including offers, pricing, customer satisfaction, and experience.'
+        'تحليل شامل لسوق الاتصالات المصري، '
+        'يشمل العروض والأسعار ورضا العملاء وتجربتهم.'
         '</p>',
         unsafe_allow_html=True
     )
@@ -56,7 +67,7 @@ def render_overview():
     # LOAD DATA
     # =============================================
 
-    offers = get_offers_df()
+    عروض = get_عروض_df()
     profiles = get_provider_profiles()
     sentiment = get_sentiment_summary()
 
@@ -67,13 +78,13 @@ def render_overview():
     trend_df = get_negative_review_trend()
     response_df = get_developer_response_summary()
 
-    if offers.empty:
-        st.warning("No offer data is currently available.")
+    if عروض.empty:
+        st.warning("لا تتوفر بيانات للعروض حاليًا.")
         return
 
     # Normalize providers
 
-    offers["provider"] = offers["provider"].apply(normalize_provider)
+    عروض["provider"] = عروض["provider"].apply(normalize_provider)
 
     if not sentiment.empty:
         sentiment["provider_name"] = (
@@ -85,10 +96,10 @@ def render_overview():
     # =============================================
 
     tab1, tab2, tab3, tab4 = st.tabs([
-        "Market Snapshot",
-        "Offers & Pricing",
-        "Customer Satisfaction",
-        "Customer Experience",
+        "ملخص السوق",
+        "العروض والأسعار",
+        "رضا العملاء",
+        "تجربة العملاء",
     ])
 
     # =====================================================
@@ -97,7 +108,7 @@ def render_overview():
 
     with tab1:
 
-        st.markdown("## Provider Market Comparison")
+        st.markdown("## مقارنة شركات الاتصالات")
 
         # ---------------------------------------------
         # Prepare Provider Comparison
@@ -108,10 +119,10 @@ def render_overview():
         for provider, profile in profiles.items():
 
             comparison_rows.append({
-                "Provider": provider,
-                "Total Offers": profile["total_offers"],
-                "Average Price per GB": profile["avg_price_gb"],
-                "Overall Rating": profile["overall_rating"],
+                "شركة الاتصالات": provider,
+                "إجمالي العروض": profile["total_عروض"],
+                "متوسط سعر الجيجابايت": profile["avg_price_gb"],
+                "التقييم العام": profile["overall_rating"],
             })
 
         comparison = pd.DataFrame(comparison_rows)
@@ -124,19 +135,19 @@ def render_overview():
 
             with st.container(border=True):
 
-                st.markdown("#### Overall Provider Rating")
+                st.markdown("#### التقييم العام لشركات الاتصالات")
 
                 rating_comparison = comparison.dropna(
-                    subset=["Overall Rating"]
+                    subset=["التقييم العام"]
                 )
 
                 if not rating_comparison.empty:
 
                     fig = px.bar(
                         rating_comparison,
-                        x="Provider",
-                        y="Overall Rating",
-                        color="Provider",
+                        x="شركة الاتصالات",
+                        y="التقييم العام",
+                        color="شركة الاتصالات",
                         color_discrete_map=COMPANY_COLORS,
                         text_auto=".2f",
                     )
@@ -145,8 +156,8 @@ def render_overview():
                         showlegend=False,
                         height=350,
                         yaxis=dict(range=[0, 5]),
-                        xaxis_title="Provider",
-                        yaxis_title="Rating",
+                        xaxis_title="شركة الاتصالات",
+                        yaxis_title="التقييم",
                     )
 
                     st.plotly_chart(
@@ -155,7 +166,7 @@ def render_overview():
                     )
 
                 else:
-                    st.info("No provider rating data available.")
+                    st.info("لا تتوفر بيانات لتقييم الشركات.")
 
         # Survey Dimensions Comparison
 
@@ -163,16 +174,16 @@ def render_overview():
 
             with st.container(border=True):
 
-                st.markdown("#### Provider Performance by Service Factor")
+                st.markdown("#### أداء الشركات حسب عوامل الخدمة")
 
                 score_rows = []
 
                 score_labels = {
-                    "network": "Network Quality",
-                    "price": "Pricing",
-                    "offers": "Internet Quality",
-                    "service": "Customer Service",
-                    "app": "Mobile Application",
+                    "network": "جودة الشبكة",
+                    "price": "الأسعار",
+                    "عروض": "جودة الإنترنت",
+                    "service": "خدمة العملاء",
+                    "app": "تطبيق الهاتف المحمول",
                 }
 
                 for provider, profile in profiles.items():
@@ -184,9 +195,9 @@ def render_overview():
                         if value is not None:
 
                             score_rows.append({
-                                "Provider": provider,
-                                "Factor": label,
-                                "Score": value,
+                                "شركة الاتصالات": provider,
+                                "عامل الخدمة": label,
+                                "الدرجة": value,
                             })
 
                 if score_rows:
@@ -195,9 +206,9 @@ def render_overview():
 
                     fig = px.bar(
                         scores_df,
-                        x="Factor",
-                        y="Score",
-                        color="Provider",
+                        x="عامل الخدمة",
+                        y="الدرجة",
+                        color="شركة الاتصالات",
                         barmode="group",
                         color_discrete_map=COMPANY_COLORS,
                     )
@@ -205,8 +216,8 @@ def render_overview():
                     fig.update_layout(
                         height=350,
                         yaxis=dict(range=[0, 100]),
-                        xaxis_title="Service Factor",
-                        yaxis_title="Score",
+                        xaxis_title="عامل الخدمة",
+                        yaxis_title="الدرجة",
                     )
 
                     st.plotly_chart(
@@ -215,29 +226,29 @@ def render_overview():
                     )
 
                 else:
-                    st.info("No service factor comparison data available.")
+                    st.info("لا تتوفر بيانات لمقارنة عوامل الخدمة.")
 
         # =============================================
         # BUSINESS INSIGHTS
         # =============================================
 
         st.markdown("---")
-        st.markdown("## Business Insights")
+        st.markdown("## رؤى الأعمال")
 
-        st.markdown("### Key Market Indicators")
+        st.markdown("### مؤشرات السوق الرئيسية")
 
         # Offers by Provider
 
-        offers_by_provider = (
-            offers.groupby("provider")
+        عروض_by_provider = (
+            عروض.groupby("provider")
             .size()
             .sort_values(ascending=False)
         )
 
-        largest_catalog_provider = offers_by_provider.index[0]
-        largest_catalog_count = offers_by_provider.iloc[0]
+        largest_catalog_provider = عروض_by_provider.index[0]
+        largest_catalog_count = عروض_by_provider.iloc[0]
 
-        # Highest 5-Star Rating Share
+        # أعلى نسبة تقييمات بخمس نجوم
 
         five_star = pd.DataFrame()
 
@@ -259,7 +270,7 @@ def render_overview():
             best_rating_provider = best_rating["provider_name"]
             best_rating_percentage = best_rating["percentage"]
 
-        # Highest Survey Rating
+        # أعلى تقييم في الاستبيان
 
         valid_profiles = {
             provider: profile
@@ -276,7 +287,7 @@ def render_overview():
                 key=lambda item: item[1]["overall_rating"]
             )
 
-        # Highest Developer Response Rate
+        # أعلى معدل استجابة من الشركات
 
         best_response = None
 
@@ -286,9 +297,9 @@ def render_overview():
                 response_df["response_rate"].idxmax()
             ]
 
-        # Most Common Offer Category
+        # أكثر فئات العروض شيوعًا
 
-        most_common_offer = offers["type"].value_counts().idxmax()
+        most_common_offer = عروض["type"].value_counts().idxmax()
 
         # =============================================
         # INSIGHT CARDS
@@ -299,9 +310,9 @@ def render_overview():
         with col1:
 
             st.metric(
-                "Largest Offer Catalog",
+                "أكبر مجموعة من العروض",
                 largest_catalog_provider,
-                f"{largest_catalog_count} offers"
+                f"{largest_catalog_count} عروض"
             )
 
         with col2:
@@ -309,45 +320,45 @@ def render_overview():
             if best_rating_provider:
 
                 st.metric(
-                    "Highest 5-Star Rating Share",
+                    "أعلى نسبة تقييمات بخمس نجوم",
                     normalize_provider(best_rating_provider),
                     f"{best_rating_percentage:.2f}%"
                 )
 
             else:
-                st.metric("Highest 5-Star Rating Share", "N/A")
+                st.metric("أعلى نسبة تقييمات بخمس نجوم", "N/A")
 
         with col3:
 
             if best_survey_provider:
 
                 st.metric(
-                    "Highest Survey Rating",
+                    "أعلى تقييم في الاستبيان",
                     best_survey_provider[0],
                     f"{best_survey_provider[1]['overall_rating']:.2f} / 5"
                 )
 
             else:
-                st.metric("Highest Survey Rating", "N/A")
+                st.metric("أعلى تقييم في الاستبيان", "N/A")
 
         with col4:
 
             if best_response is not None:
 
                 st.metric(
-                    "Highest Developer Response Rate",
+                    "أعلى معدل استجابة من الشركات",
                     normalize_provider(best_response["provider_name"]),
                     f"{best_response['response_rate']:.2f}%"
                 )
 
             else:
-                st.metric("Highest Developer Response Rate", "N/A")
+                st.metric("أعلى معدل استجابة من الشركات", "N/A")
 
         # =============================================
         # KEY FINDINGS
         # =============================================
 
-        st.markdown("### Key Findings")
+        st.markdown("### أهم النتائج")
 
         insight_col1, insight_col2 = st.columns(2)
 
@@ -355,7 +366,7 @@ def render_overview():
 
             with st.container(border=True):
 
-                st.markdown("#### Customer Improvement Opportunities")
+                st.markdown("#### فرص تحسين تجربة العملاء")
 
                 if not importance_df.empty:
 
@@ -370,39 +381,39 @@ def render_overview():
 
                     st.markdown(
                         f"""
-                        - **Lowest Satisfaction:** {lowest_factor['factor']}
+                        - **أقل مستوى رضا:** {lowest_factor['factor']}
                           ({lowest_factor['satisfaction_score']:.2f} / 5).
 
-                        - **Customer Importance:** 
+                        - **أهمية العامل للعملاء:** 
                           {lowest_factor['importance_score']:.2f} / 5.
 
-                        - **Satisfaction Gap:** {gap:.2f} points.
+                        - **فجوة الرضا:** {gap:.2f} points.
                         """
                     )
 
                 else:
-                    st.info("No customer satisfaction data available.")
+                    st.info("لا تتوفر بيانات عن رضا العملاء.")
 
         with insight_col2:
 
             with st.container(border=True):
 
-                st.markdown("#### Market Offer Landscape")
+                st.markdown("#### مشهد عروض السوق")
 
                 st.markdown(
                     f"""
-                    - **Most Common Offer Category:** {most_common_offer}.
+                    - **أكثر فئات العروض شيوعًا:** {most_common_offer}.
 
-                    - **Largest Offer Catalog:** {largest_catalog_provider}.
+                    - **أكبر مجموعة من العروض:** {largest_catalog_provider}.
 
-                    - **Total Offers:** {len(offers):,}.
+                    - **إجمالي العروض:** {len(عروض):,}.
                     """
                 )
 
         st.caption(
-            "These insights reflect the collected Google Play reviews, "
-            "telecom offers, and survey responses. Offer counts do not "
-            "represent actual market share."
+            "تعكس هذه الرؤى مراجعات Google Play التي جُمعت، "
+            "وعروض شركات الاتصالات وإجابات الاستبيان. عدد العروض لا يعبر "
+            "عن الحصة السوقية الفعلية."
         )
 
     # =====================================================
@@ -411,7 +422,7 @@ def render_overview():
 
     with tab2:
 
-        st.markdown("## Market Offers Analysis")
+        st.markdown("## تحليل عروض السوق")
 
         # ---------------------------------------------
         # Offers Distribution
@@ -423,18 +434,18 @@ def render_overview():
 
             with st.container(border=True):
 
-                st.markdown("#### Offer Distribution by Provider and Type")
+                st.markdown("#### توزيع العروض حسب الشركة والنوع")
 
-                offers_by_type = (
-                    offers.groupby(["provider", "type"])
+                عروض_by_type = (
+                    عروض.groupby(["provider", "type"])
                     .size()
-                    .reset_index(name="Offer Count")
+                    .reset_index(name="عدد العروض")
                 )
 
                 fig = px.bar(
-                    offers_by_type,
+                    عروض_by_type,
                     x="provider",
-                    y="Offer Count",
+                    y="عدد العروض",
                     color="type",
                     barmode="stack",
                     color_discrete_sequence=px.colors.qualitative.Set2,
@@ -442,9 +453,9 @@ def render_overview():
 
                 fig.update_layout(
                     height=400,
-                    xaxis_title="Provider",
-                    yaxis_title="Number of Offers",
-                    legend_title="Offer Type",
+                    xaxis_title="شركة الاتصالات",
+                    yaxis_title="عدد العروض",
+                    legend_title="نوع العرض",
                 )
 
                 st.plotly_chart(
@@ -456,19 +467,19 @@ def render_overview():
 
             with st.container(border=True):
 
-                st.markdown("#### Market Service Distribution")
+                st.markdown("#### توزيع خدمات السوق")
 
                 offer_types = (
-                    offers.groupby("type")
+                    عروض.groupby("type")
                     .size()
-                    .reset_index(name="Offer Count")
-                    .sort_values("Offer Count", ascending=False)
+                    .reset_index(name="عدد العروض")
+                    .sort_values("عدد العروض", ascending=False)
                 )
 
                 fig = px.pie(
                     offer_types,
                     names="type",
-                    values="Offer Count",
+                    values="عدد العروض",
                     hole=0.5,
                 )
 
@@ -480,11 +491,11 @@ def render_overview():
                 )
 
         # ---------------------------------------------
-        # Pricing Analysis
+        # تحليل الأسعار
         # ---------------------------------------------
 
         st.markdown("---")
-        st.markdown("## Pricing Analysis")
+        st.markdown("## تحليل الأسعار")
 
         col1, col2 = st.columns(2)
 
@@ -492,12 +503,12 @@ def render_overview():
 
             with st.container(border=True):
 
-                st.markdown("#### Average Price per GB")
+                st.markdown("#### متوسط سعر الجيجابايت")
 
-                data_per_gb = offers[
-                    (offers["validity"] >= 28)
-                    & (offers["quota_gb"] > 0)
-                    & (offers["price_per_gb"] > 0)
+                data_per_gb = عروض[
+                    (عروض["validity"] >= 28)
+                    & (عروض["quota_gb"] > 0)
+                    & (عروض["price_per_gb"] > 0)
                 ].copy()
 
                 if not data_per_gb.empty:
@@ -520,8 +531,8 @@ def render_overview():
                     fig.update_layout(
                         showlegend=False,
                         height=350,
-                        xaxis_title="Provider",
-                        yaxis_title="Average Price per GB (EGP)",
+                        xaxis_title="شركة الاتصالات",
+                        yaxis_title="متوسط سعر الجيجابايت (EGP)",
                     )
 
                     st.plotly_chart(
@@ -530,15 +541,15 @@ def render_overview():
                     )
 
                 else:
-                    st.info("Insufficient data for price per GB comparison.")
+                    st.info("البيانات غير كافية لمقارنة سعر الجيجابايت.")
 
         with col2:
 
             with st.container(border=True):
 
-                st.markdown("#### Offer Price Distribution by Service Type")
+                st.markdown("#### توزيع أسعار العروض حسب نوع الخدمة")
 
-                price_data = offers.dropna(
+                price_data = عروض.dropna(
                     subset=["price"]
                 ).copy()
 
@@ -553,8 +564,8 @@ def render_overview():
 
                     fig.update_layout(
                         height=350,
-                        xaxis_title="Service Type",
-                        yaxis_title="Price (EGP)",
+                        xaxis_title="نوع الخدمة",
+                        yaxis_title="السعر (جنيه)",
                         xaxis_tickangle=-35,
                     )
 
@@ -564,7 +575,7 @@ def render_overview():
                     )
 
                 else:
-                    st.info("No pricing data available.")
+                    st.info("لا تتوفر بيانات للأسعار.")
 
     # =====================================================
     # TAB 3: CUSTOMER SATISFACTION
@@ -572,7 +583,7 @@ def render_overview():
 
     with tab3:
 
-        st.markdown("## Customer Satisfaction Analysis")
+        st.markdown("## تحليل رضا العملاء")
 
         if not importance_df.empty:
 
@@ -603,21 +614,21 @@ def render_overview():
             # KPI Cards
             # -----------------------------------------
 
-            st.markdown("### Customer Satisfaction Indicators")
+            st.markdown("### مؤشرات رضا العملاء")
 
             kpi1, kpi2, kpi3 = st.columns(3)
 
             with kpi1:
 
                 st.metric(
-                    "Total Respondents",
+                    "إجمالي المشاركين",
                     f"{total_respondents:,}"
                 )
 
             with kpi2:
 
                 st.metric(
-                    "Lowest Satisfaction",
+                    "أقل مستوى رضا",
                     f"{lowest_satisfaction['satisfaction_score']:.2f} / 5",
                     lowest_satisfaction["factor"]
                 )
@@ -625,7 +636,7 @@ def render_overview():
             with kpi3:
 
                 st.metric(
-                    "Largest Importance-Satisfaction Gap",
+                    "Largest Importance-فجوة الرضا",
                     f"{largest_gap['gap']:.2f}",
                     largest_gap["factor"]
                 )
@@ -640,7 +651,7 @@ def render_overview():
 
                 with st.container(border=True):
 
-                    st.markdown("#### Importance vs. Satisfaction")
+                    st.markdown("#### الأهمية مقابل مستوى الرضا")
 
                     comparison_df = importance_df.melt(
                         id_vars=["factor"],
@@ -655,8 +666,8 @@ def render_overview():
                     comparison_df["metric"] = comparison_df[
                         "metric"
                     ].map({
-                        "importance_score": "Importance",
-                        "satisfaction_score": "Satisfaction"
+                        "importance_score": "الأهمية",
+                        "satisfaction_score": "الرضا"
                     })
 
                     fig = px.bar(
@@ -667,17 +678,17 @@ def render_overview():
                         barmode="group",
                         text_auto=".2f",
                         color_discrete_map={
-                            "Importance": "#2563EB",
-                            "Satisfaction": "#10B981"
+                            "الأهمية": "#2563EB",
+                            "الرضا": "#10B981"
                         }
                     )
 
                     fig.update_layout(
                         height=400,
-                        xaxis_title="Service Factor",
-                        yaxis_title="Score",
+                        xaxis_title="عامل الخدمة",
+                        yaxis_title="الدرجة",
                         yaxis=dict(range=[0, 5]),
-                        legend_title="Metric"
+                        legend_title="المقياس"
                     )
 
                     st.plotly_chart(
@@ -689,7 +700,7 @@ def render_overview():
 
                 with st.container(border=True):
 
-                    st.markdown("#### Customer Monthly Spending Distribution")
+                    st.markdown("#### توزيع الإنفاق الشهري للعملاء")
 
                     if not respondent_df.empty:
 
@@ -714,7 +725,7 @@ def render_overview():
 
                         fig.update_layout(
                             height=400,
-                            legend_title="Monthly Spending",
+                            legend_title="الإنفاق الشهري",
                         )
 
                         st.plotly_chart(
@@ -723,7 +734,7 @@ def render_overview():
                         )
 
                     else:
-                        st.info("No respondent profile data available.")
+                        st.info("لا تتوفر بيانات عن خصائص المشاركين.")
 
             # -----------------------------------------
             # Tenure Distribution
@@ -731,7 +742,7 @@ def render_overview():
 
             with st.container(border=True):
 
-                st.markdown("#### Customer Tenure Distribution")
+                st.markdown("#### توزيع مدة اشتراك العملاء")
 
                 if not respondent_df.empty:
 
@@ -752,8 +763,8 @@ def render_overview():
 
                     fig.update_layout(
                         height=320,
-                        xaxis_title="Subscription Tenure",
-                        yaxis_title="Number of Respondents",
+                        xaxis_title="مدة الاشتراك",
+                        yaxis_title="عدد المشاركين",
                         showlegend=False,
                     )
 
@@ -763,10 +774,10 @@ def render_overview():
                     )
 
                 else:
-                    st.info("No tenure data available.")
+                    st.info("لا تتوفر بيانات عن مدة الاشتراك.")
 
         else:
-            st.info("No customer satisfaction data is currently available.")
+            st.info("لا تتوفر بيانات رضا العملاء حاليًا.")
 
     # =====================================================
     # TAB 4: CUSTOMER EXPERIENCE
@@ -774,7 +785,7 @@ def render_overview():
 
     with tab4:
 
-        st.markdown("## Customer Experience Analysis")
+        st.markdown("## تحليل تجربة العملاء")
 
         # ---------------------------------------------
         # Rating & Sentiment Distribution
@@ -788,7 +799,7 @@ def render_overview():
 
             with st.container(border=True):
 
-                st.markdown("#### Google Play Rating Distribution")
+                st.markdown("#### توزيع تقييمات Google Play")
 
                 if not rating_df.empty:
 
@@ -809,10 +820,10 @@ def render_overview():
 
                     fig.update_layout(
                         height=400,
-                        xaxis_title="Provider",
-                        yaxis_title="Percentage",
+                        xaxis_title="شركة الاتصالات",
+                        yaxis_title="النسبة المئوية",
                         yaxis=dict(range=[0, 100]),
-                        legend_title="Star Rating",
+                        legend_title="تقييم النجوم",
                     )
 
                     st.plotly_chart(
@@ -821,7 +832,7 @@ def render_overview():
                     )
 
                 else:
-                    st.info("No rating distribution data available.")
+                    st.info("لا تتوفر بيانات لتوزيع التقييمات.")
 
         # Sentiment Distribution
 
@@ -829,14 +840,14 @@ def render_overview():
 
             with st.container(border=True):
 
-                st.markdown("#### Customer Sentiment Distribution")
+                st.markdown("#### توزيع مشاعر العملاء")
 
                 if not sentiment.empty:
 
                     sentiment_labels = {
-                        "positive": "Positive",
-                        "neutral": "Neutral",
-                        "negative": "Negative",
+                        "positive": "إيجابي",
+                        "neutral": "محايد",
+                        "negative": "سلبي",
                     }
 
                     sentiment_display = sentiment.copy()
@@ -855,18 +866,18 @@ def render_overview():
                         barmode="stack",
                         text_auto=".1f",
                         color_discrete_map={
-                            "Positive": "#10B981",
-                            "Neutral": "#94A3B8",
-                            "Negative": "#EF4444",
+                            "إيجابي": "#10B981",
+                            "محايد": "#94A3B8",
+                            "سلبي": "#EF4444",
                         },
                     )
 
                     fig.update_layout(
                         height=400,
-                        xaxis_title="Provider",
-                        yaxis_title="Percentage",
+                        xaxis_title="شركة الاتصالات",
+                        yaxis_title="النسبة المئوية",
                         yaxis=dict(range=[0, 100]),
-                        legend_title="Sentiment",
+                        legend_title="المشاعر",
                     )
 
                     st.plotly_chart(
@@ -875,7 +886,7 @@ def render_overview():
                     )
 
                 else:
-                    st.info("No sentiment data available.")
+                    st.info("لا تتوفر بيانات لتحليل المشاعر.")
 
         # ---------------------------------------------
         # Negative Review Trend
@@ -885,7 +896,7 @@ def render_overview():
 
         with st.container(border=True):
 
-            st.markdown("#### Annual Negative Review Trend")
+            st.markdown("#### الاتجاه السنوي للمراجعات السلبية")
 
             if not trend_df.empty:
 
@@ -906,9 +917,9 @@ def render_overview():
 
                     fig.update_layout(
                         height=400,
-                        xaxis_title="Year",
-                        yaxis_title="Negative Reviews (%)",
-                        legend_title="Provider",
+                        xaxis_title="السنة",
+                        yaxis_title="المراجعات السلبية (%)",
+                        legend_title="شركة الاتصالات",
                     )
 
                     st.plotly_chart(
@@ -917,24 +928,24 @@ def render_overview():
                     )
 
                     st.caption(
-                        "Negative reviews represent ratings of one or two stars. "
-                        "2026 data is partial based on the latest available "
-                        "database records."
+                        "المراجعات السلبية تمثل التقييمات بنجمة أو نجمتين. "
+                        "بيانات عام 2026 غير مكتملة وتعتمد على أحدث "
+                        "السجلات المتاحة في قاعدة البيانات."
                     )
 
                 else:
-                    st.info("No negative review trend data available for this period.")
+                    st.info("لا تتوفر بيانات للاتجاه الزمني للمراجعات السلبية خلال هذه الفترة.")
 
             else:
-                st.info("No negative review trend data available.")
+                st.info("لا تتوفر بيانات للاتجاه الزمني للمراجعات السلبية.")
 
         # ---------------------------------------------
-        # Developer Response Rate
+        # معدل استجابة الشركات للمراجعات
         # ---------------------------------------------
 
         with st.container(border=True):
 
-            st.markdown("#### Developer Response Rate")
+            st.markdown("#### معدل استجابة الشركات للمراجعات")
 
             if not response_df.empty:
 
@@ -958,8 +969,8 @@ def render_overview():
                 fig.update_layout(
                     height=350,
                     showlegend=False,
-                    xaxis_title="Provider",
-                    yaxis_title="Response Rate (%)",
+                    xaxis_title="شركة الاتصالات",
+                    yaxis_title="معدل الاستجابة (%)",
                     yaxis=dict(range=[0, 100]),
                 )
 
@@ -969,10 +980,10 @@ def render_overview():
                 )
 
                 st.caption(
-                    "Response rate is calculated from reviews with recorded "
-                    "developer replies. The absence of recorded replies for WE "
-                    "does not necessarily mean that the company never responds."
+                    "يُحسب معدل الاستجابة بناءً على المراجعات التي سُجلت لها "
+                    "ردود من الشركات المطورة. عدم وجود ردود مسجلة لشركة WE "
+                    "لا يعني بالضرورة أن الشركة لا ترد مطلقًا."
                 )
 
             else:
-                st.info("No developer response data available.")
+                st.info("لا تتوفر بيانات عن استجابة الشركات.")
