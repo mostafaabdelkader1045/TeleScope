@@ -3,7 +3,6 @@ import pandas as pd
 from services.db_service import get_offers_df, COMPANY_COLORS
 
 def render_explorer():
-    st.markdown('<div class="hero-badge">قاعدة بيانات العروض الموحّدة (306 باقة)</div>', unsafe_allow_html=True)
     st.markdown('<h1 class="hero-title">مستكشف ومقارنة الباقات</h1>', unsafe_allow_html=True)
     st.markdown('<p class="hero-subtitle">فلتر الباقات حسب ميزانيتك، وعلّم على باقتين أو 3 عشان تقارن بينهم جنب بعض.</p>', unsafe_allow_html=True)
 

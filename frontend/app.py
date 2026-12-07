@@ -24,6 +24,16 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
+st.markdown("""
+<style>
+[data-testid="stStatusWidget"] {
+    visibility: hidden;
+    height: 0;
+    position: fixed;
+}
+</style>
+""", unsafe_allow_html=True)
+
 css_path = Path("assets/style.css")
 if css_path.exists():
     st.markdown(f"<style>{css_path.read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
