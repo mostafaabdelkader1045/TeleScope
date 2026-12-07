@@ -1,5 +1,6 @@
 import os
 import json
+import streamlit as st
 
 from dotenv import load_dotenv
 from groq import Groq
@@ -8,16 +9,29 @@ from groq import Groq
 load_dotenv()
 
 
+def get_setting(key, default=None):
+    value = os.getenv(key)
+
+    if value:
+        return value
+
+    try:
+        return st.secrets.get(key, default)
+    except Exception:
+        return default
+
+
 class LLMService:
-    
+
     def __init__(self):
-        self.api_key = os.getenv("GROQ_API_KEY")
-        self.model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+        self.api_key = get_setting("GROQ_API_KEY")
+        self.model = get_setting("GROQ_MODEL", "openai/gpt-oss-120b")
 
         if not self.api_key:
-            raise ValueError("GROQ_API_KEY is missing from environment variables.")
+            raise ValueError("GROQ_API_KEY is missing.")
 
         self.client = Groq(api_key=self.api_key)
+
 
     # Normal LLM Response
     def generate_response(self, prompt, system_prompt=None, temperature=0.3, max_tokens=1024):
