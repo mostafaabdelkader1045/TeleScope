@@ -12,7 +12,6 @@ RANK_LABELS = {
 }
 
 def render_recommender():
-    st.markdown('<div class="hero-badge">محرك التوصية الهجين (Weighted Ranking + NLP Embeddings)</div>', unsafe_allow_html=True)
     st.markdown('<h1 class="hero-title">أنهي شركة اتصالات وباقة أنسب ليك؟</h1>', unsafe_allow_html=True)
     st.markdown('<p class="hero-subtitle">حدد احتياجاتك الأساسية ورتّب أولوياتك من 1 إلى 5 (يمكنك إعطاء أكثر من عامل نفس المركز)، وهنرشحلك أفضل 3 باقات مع شرح واضح.</p>', unsafe_allow_html=True)
 
@@ -27,7 +26,7 @@ def render_recommender():
             max_budget = st.slider("الميزانية الشهرية القصوى (ج.م / شهر)", 50, 1000, 250, step=10)
             service_type = st.radio("نوع الخدمة المطلوبة", ["الكل", "فليكس / كنترول", "إنترنت موبايل", "إنترنت منزلي DSL"], horizontal=True)
             selected_companies = st.multiselect("الشركات المطلوبة", options=["Vodafone", "WE", "Orange", "Etisalat"], placeholder="كل الشركات", help="اختار شركة واحدة أو أكثر. اترك الاختيار فارغًا لعرض كل الشركات.")
-            min_gb = st.slider("أقل سعة إنترنت مطلوبة (GB)", 0, 250, 15, step=5)
+            min_gb = st.slider("أقل سعة إنترنت مطلوبة (GB)", 0, 250, 15, step=0.5)
 
         # القسم 2: ترتيب الأولويات من 1 إلى 5
         with col_priorities:
@@ -35,11 +34,11 @@ def render_recommender():
             st.caption("رتّب أهمية كل عامل من 1 (الأهم) إلى 5 (الأقل أهمية). يمكنك تكرار نفس المركز.")
 
             factors = [
-                ("network", "📡 جودة الشبكة والتغطية", 0),
-                ("price", "💰 السعر الاقتصادي", 0),
-                ("offers", "🎁 تنوع العروض والباقات", 1),
-                ("service", "🎧 خدمة العملاء", 2),
-                ("app", "📱 تجربة التطبيق", 3),
+                ("network", "جودة الشبكة والتغطية", 0),
+                ("price", "السعر الاقتصادي", 0),
+                ("offers", "تنوع العروض والباقات", 1),
+                ("service", "خدمة العملاء", 2),
+                ("app", "تجربة التطبيق", 3),
             ]
 
             ranks = {}
