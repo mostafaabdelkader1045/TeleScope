@@ -32,26 +32,20 @@ def render_overview():
 
     # Arabic text alignment only. Keep Streamlit layout and sidebar direction unchanged.
     st.markdown("""
-    /* Align tabs to the left */
-    [data-testid="stTabs"] [role="tablist"] {
-    direction: ltr !important;
-    justify-content: flex-start !important;
-    margin-right: auto !important;
-    margin-left: 0 !important;}
     <style>
     /* Align Arabic text without reversing the application layout */
     [data-testid="stMarkdownContainer"] {
-        text-align: right;
+        text-align: left;
     }
 
     [data-testid="stMetricLabel"],
     [data-testid="stMetricValue"],
     [data-testid="stMetricDelta"] {
-        text-align: right;
+        text-align: left;
     }
 
     [data-testid="stAlert"] [data-testid="stMarkdownContainer"] {
-        text-align: right;
+        text-align: left;
     }
     </style>
     """, unsafe_allow_html=True)
